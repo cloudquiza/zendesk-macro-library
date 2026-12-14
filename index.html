@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f2">
+  <title>Zendesk Macro Library</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20312b;
+      --muted: #65736d;
+      --line: #dce4dd;
+      --paper: #ffffff;
+      --canvas: #f5f7f2;
+      --green: #176b51;
+      --green-dark: #104b3a;
+      --mint: #e8f3ed;
+      --amber: #be7b22;
+      --amber-bg: #fff5e5;
+      --red: #9b3e39;
+      --red-bg: #fff0ee;
+      --shadow: 0 12px 34px rgba(31, 52, 43, .07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; }
+    header { padding: 38px 0 22px; }
+    .eyebrow { color: var(--green); font-size: 12px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 7px 0 5px; font-size: clamp(29px, 5vw, 42px); line-height: 1.1; letter-spacing: -.035em; }
+    .lede { max-width: 680px; margin: 0; color: var(--muted); }
+    .privacy {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
+      padding: 7px 11px; border: 1px solid #c9dfd2; border-radius: 999px;
+      background: var(--mint); color: var(--green-dark); font-size: 12px; font-weight: 650;
+    }
+    .privacy svg { width: 15px; height: 15px; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); }
+    .upload-panel { padding: 19px; }
+    .dropzone {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      min-height: 112px; padding: 20px 22px; border: 1.5px dashed #a8c2b2; border-radius: 12px;
+      background: #fbfdfb; transition: .15s ease;
+    }
+    .dropzone.dragover { background: var(--mint); border-color: var(--green); }
+    .drop-copy { display: flex; gap: 14px; align-items: flex-start; }
+    .upload-icon { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border-radius:12px; background:var(--mint); color:var(--green); }
+    .upload-icon svg { width:22px; height:22px; }
+    .drop-copy strong { display:block; margin:1px 0 3px; font-size:16px; }
+    .drop-copy span { display:block; color:var(--muted); font-size:13px; }
+    .button {
+      display:inline-flex; justify-content:center; align-items:center; gap:8px; flex:0 0 auto;
+      min-height:42px; padding:9px 15px; border:1px solid var(--green); border-radius:9px;
+      background:var(--green); color:white; font-weight:700; cursor:pointer; transition:.15s ease;
+    }
+    .button:hover { background:var(--green-dark); border-color:var(--green-dark); }
+    .button.secondary { background:white; color:var(--green-dark); }
+    .button.secondary:hover { background:var(--mint); }
+    .small-note { margin: 12px 2px 0; color: var(--muted); font-size: 12px; }
+    .notice { margin-top: 12px; padding: 11px 13px; border-radius: 9px; font-size: 13px; }
+    .notice.info { background: #eef5ff; color: #31537b; }
+    .notice.warn { background: var(--amber-bg); color: #78521b; }
+    .notice.error { background: var(--red-bg); color: #813b35; }
+    [hidden] { display:none !important; }
+    .toolbar { display:grid; grid-template-columns:minmax(220px,1fr) 180px 190px; gap:11px; margin:20px 0 10px; }
+    .search-wrap { position:relative; }
+    .search-wrap svg { position:absolute; left:13px; top:13px; width:18px; height:18px; color:#75827c; pointer-events:none; }
+    .control { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); outline:none; }
+    .search-wrap .control { padding-left:40px; }
+    .control:focus { border-color:#4b9a78; box-shadow:0 0 0 3px rgba(45,139,98,.13); }
+    .results-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:17px 2px 12px; }
+    .result-count { color:var(--muted); font-size:13px; }
+    .cards { display:grid; gap:13px; padding-bottom:42px; }
+    .macro-card { padding:18px 19px; border:1px solid var(--line); border-radius:14px; background:var(--paper); box-shadow:0 3px 14px rgba(31,52,43,.035); }
+    .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+    .title-line { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+    .macro-title { margin:0; font-size:17px; line-height:1.35; overflow-wrap:anywhere; }
+    .badge { display:inline-flex; align-items:center; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:750; }
+    .badge.active { color:#176145; background:#e4f4eb; }
+    .badge.inactive { color:#8a4a29; background:#fff0df; }
+    .macro-meta { margin-top:5px; color:var(--muted); font-size:12px; }
+    .copy-button { min-height:34px; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:white; color:var(--green-dark); font-size:12px; font-weight:700; cursor:pointer; }
+    .copy-button:hover { background:var(--mint); border-color:#b9d6c5; }
+    .description { margin:12px 0 0; color:#53625c; font-size:13px; }
+    .message-block { margin-top:14px; border-top:1px solid #edf1ed; padding-top:13px; }
+    .message-label { display:flex; align-items:center; gap:7px; margin-bottom:8px; color:var(--green-dark); font-size:12px; font-weight:800; letter-spacing:.02em; }
+    .message-label svg { width:15px; height:15px; }
+    .message-text { margin:0; padding:13px 14px; border:1px solid #e6ece7; border-radius:9px; background:#fafcf9; color:#25352f; font:13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    details.other-actions { margin-top:12px; color:var(--muted); font-size:12px; }
+    details.other-actions summary { cursor:pointer; font-weight:650; }
+    .action-row { display:grid; grid-template-columns:minmax(125px,200px) 1fr; gap:10px; padding:8px 10px; margin-top:6px; border-radius:7px; background:#f6f8f6; }
+    .action-name { color:#52635b; font-weight:700; overflow-wrap:anywhere; }
+    .action-value { color:#273830; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .empty { padding:42px 20px; border:1px dashed #cbd8ce; border-radius:13px; background:rgba(255,255,255,.6); text-align:center; color:var(--muted); }
+    .empty strong { display:block; color:var(--ink); font-size:16px; margin-bottom:4px; }
+    footer { padding:0 0 25px; color:#7d8882; text-align:center; font-size:11px; }
+    @media(max-width:720px) {
+      .shell { width:min(100% - 22px, 620px); }
+      header { padding-top:27px; }
+      .dropzone { align-items:flex-start; flex-direction:column; }
+      .button { width:100%; }
+      .toolbar { grid-template-columns:1fr; }
+      .results-head { align-items:flex-start; flex-direction:column; }
+      .card-top { flex-direction:column; }
+      .copy-button { align-self:flex-start; }
+      .action-row { grid-template-columns:1fr; gap:3px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell">
+    <div class="eyebrow">Zendesk tools</div>
+    <h1>Macro Library</h1>
+    <p class="lede">Browse your exported macros, search their titles and message copy, and copy a message when you need it.</p>
+    <div class="privacy" title="The page processes selected files on this device.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>
+      Files stay in your browser; they are not uploaded to the site
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="panel upload-panel" aria-label="Load macro exports">
+      <div id="dropzone" class="dropzone">
+        <div class="drop-copy">
+          <div class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg></div>
+          <div><strong>Load your Zendesk macro JSON</strong><span>Choose one or both exported pages, or drag the files here.</span></div>
+        </div>
+        <label class="button" for="fileInput">Choose JSON files</label>
+        <input id="fileInput" type="file" accept=".json,application/json" multiple hidden>
+      </div>
+      <p id="fileNote" class="small-note">Select all pages from the same export together so the library includes every macro.</p>
+      <div id="uploadStatus" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="pageWarning" class="notice warn" role="status" hidden></div>
+    </section>
+
+    <section aria-label="Search and filter macros">
+      <div class="toolbar">
+        <label class="search-wrap">
+          <span class="sr-only" hidden>Search macros</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="searchInput" class="control" type="search" placeholder="Search titles, descriptions, or message text" autocomplete="off" disabled>
+        </label>
+        <select id="statusFilter" class="control" aria-label="Filter by status" disabled>
+          <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
+        </select>
+        <select id="categoryFilter" class="control" aria-label="Filter by title category" disabled>
+          <option value="all">All categories</option>
+        </select>
+      </div>
+      <div class="results-head">
+        <div id="resultCount" class="result-count" aria-live="polite">No macros loaded yet.</div>
+        <button id="clearButton" class="button secondary" type="button" hidden>Clear loaded files</button>
+      </div>
+      <div id="macroList" class="cards" aria-live="polite">
+        <div class="empty"><strong>Your macros will appear here</strong>Load your Zendesk JSON export to start browsing.</div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell">Macro data is read locally in this browser session. Reloading the page clears it.</footer>
+
+  <script>
+    "use strict";
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const pageWarning = document.getElementById("pageWarning");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const resultCount = document.getElementById("resultCount");
+    const macroList = document.getElementById("macroList");
+    const clearButton = document.getElementById("clearButton");
+    let macros = [];
+    let importedNames = [];
+    let expectedCount = 0;
+    let hasNextPage = false;
+
+    const blockTags = new Set(["ADDRESS", "ARTICLE", "BLOCKQUOTE", "DIV", "DL", "FIELDSET", "FIGCAPTION", "FIGURE", "FOOTER", "H1", "H2", "H3", "H4", "H5", "H6", "HEADER", "LI", "MAIN", "OL", "P", "PRE", "SECTION", "TABLE", "TR", "UL"]);
+
+    function htmlToText(html) {
+      const documentFromHtml = new DOMParser().parseFromString(String(html ?? ""), "text/html");
+      documentFromHtml.querySelectorAll("script, style, template, noscript").forEach(node => node.remove());
+      function read(node) {
+        if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
+        if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_NODE) return "";
+        if (node.nodeType === Node.ELEMENT_NODE && node.tagName === "BR") return "\n";
+        const tag = node.nodeType === Node.ELEMENT_NODE ? node.tagName : "";
+        const children = Array.from(node.childNodes, read).join("");
+        if (tag === "LI") return "\n• " + children.trim() + "\n";
+        return blockTags.has(tag) ? "\n" + children.trim() + "\n" : children;
+      }
+      return read(documentFromHtml.body)
+        .replace(/\u00a0/g, " ")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n[ \t]+/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+
+    function asText(value) {
+      if (value == null) return "";
+      if (typeof value === "string") return value;
+      if (typeof value === "object") return JSON.stringify(value, null, 2);
+      return String(value);
+    }
+
+    function getMacroArray(data) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.macros)) return data.macros;
+      if (data && data.macro && typeof data.macro === "object") return [data.macro];
+      throw new Error("I couldn't find a 'macros' list in this JSON file.");
+    }
+
+    function normalizeMacro(macro, sourceName, index) {
+      const actions = Array.isArray(macro.actions) ? macro.actions : [];
+      const messages = [];
+      const otherActions = [];
+      for (const action of actions) {
+        const field = String(action?.field || "");
+        const value = asText(action?.value);
+        if (/^comment_value(_html)?$/i.test(field)) {
+          const text = /_html$/i.test(field) ? htmlToText(value) : value;
+          if (text.trim()) messages.push({ field, text });
+        } else if (field || value) {
+          otherActions.push({ field: field || "Action", value: /<\/?[a-z][\s\S]*>/i.test(value) ? htmlToText(value) : value });
+        }
+      }
+      const title = String(macro.title || macro.raw_title || `Untitled macro ${index + 1}`);
+      const category = title.includes("::") ? title.split("::")[0].trim() : "Uncategorized";
+      const active = macro.active === true || String(macro.active).toLowerCase() === "true";
+      return {
+        id: macro.id == null ? `${sourceName}:${index}:${title}` : String(macro.id),
+        title,
+        description: String(macro.description || ""),
+        active,
+        category,
+        updatedAt: String(macro.updated_at || ""),
+        messages,
+        otherActions,
+        searchText: [title, macro.description || "", ...messages.map(m => m.text), ...otherActions.flatMap(a => [a.field, a.value])].join(" ").toLocaleLowerCase()
+      };
+    }
+
+    async function loadFiles(fileList) {
+      const chosen = Array.from(fileList || []).filter(file => file.name.toLowerCase().endsWith(".json") || file.type === "application/json");
+      if (!chosen.length) return showStatus("Choose a .json file exported from Zendesk.", "error");
+      const collected = [];
+      const errors = [];
+      let expected = 0;
+      let pending = false;
+      for (const file of chosen) {
+        try {
+          const data = JSON.parse(await file.text());
+          const list = getMacroArray(data);
+          if (data && !Array.isArray(data)) {
+            const count = Number(data.count);
+            if (Number.isFinite(count)) expected = Math.max(expected, count);
+            if (data.next_page) pending = true;
+          }
+          list.forEach((macro, index) => collected.push(normalizeMacro(macro, file.name, index)));
+        } catch (error) {
+          errors.push(`${file.name}: ${error.message || "could not be read"}`);
+        }
+      }
+      if (!collected.length) return showStatus(errors.length ? errors.join("\n") : "No macros were found in the selected files.", "error");
+
+      const byId = new Map();
+      for (const macro of collected) {
+        const prior = byId.get(macro.id);
+        if (!prior || macro.updatedAt > prior.updatedAt) byId.set(macro.id, macro);
+      }
+      macros = Array.from(byId.values()).sort((a, b) => a.title.localeCompare(b.title));
+      importedNames = chosen.map(file => file.name);
+      expectedCount = expected;
+      hasNextPage = pending;
+      searchInput.disabled = false;
+      statusFilter.disabled = false;
+      categoryFilter.disabled = false;
+      clearButton.hidden = false;
+      populateCategories();
+      render();
+      showStatus(`Loaded ${macros.length} macros from ${chosen.length} file${chosen.length === 1 ? "" : "s"}${errors.length ? `. Some files had errors: ${errors.join("; ")}` : "."}`, errors.length ? "warn" : "info");
+      if (hasNextPage && expectedCount > macros.length) {
+        pageWarning.hidden = false;
+        pageWarning.textContent = `This export indicates ${expectedCount} total macros, but ${macros.length} are loaded. It contains a next-page link; download that page from Zendesk and select it with this page to load the full list.`;
+      } else {
+        pageWarning.hidden = true;
+        pageWarning.textContent = "";
+      }
+    }
+
+    function showStatus(message, kind) {
+      uploadStatus.hidden = !message;
+      uploadStatus.className = `notice ${kind || "info"}`;
+      uploadStatus.textContent = message;
+    }
+
+    function populateCategories() {
+      const current = categoryFilter.value || "all";
+      const categories = [...new Set(macros.map(m => m.category))].sort((a, b) => a.localeCompare(b));
+      categoryFilter.replaceChildren(new Option("All categories", "all"));
+      for (const category of categories) categoryFilter.add(new Option(category, category));
+      categoryFilter.value = categories.includes(current) ? current : "all";
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : `Updated ${date.toLocaleDateString()}`;
+    }
+
+    function makeMacroCard(macro) {
+      const card = element("article", "macro-card");
+      const top = element("div", "card-top");
+      const identity = element("div");
+      const titleLine = element("div", "title-line");
+      titleLine.append(element("h2", "macro-title", macro.title));
+      titleLine.append(element("span", `badge ${macro.active ? "active" : "inactive"}`, macro.active ? "Active" : "Inactive"));
+      identity.append(titleLine);
+      const meta = [macro.category !== "Uncategorized" ? macro.category : "", formatDate(macro.updatedAt)].filter(Boolean).join(" · ");
+      if (meta) identity.append(element("div", "macro-meta", meta));
+      const copy = element("button", "copy-button", "Copy message");
+      copy.type = "button";
+      copy.disabled = macro.messages.length === 0;
+      copy.title = macro.messages.length ? "Copy the macro message text" : "No comment message in this macro";
+      copy.addEventListener("click", async () => {
+        const content = macro.messages.map(message => message.text).join("\n\n");
+        try {
+          await navigator.clipboard.writeText(content);
+          copy.textContent = "Copied";
+          window.setTimeout(() => { copy.textContent = "Copy message"; }, 1400);
+        } catch {
+          copy.textContent = "Select text to copy";
+        }
+      });
+      top.append(identity, copy);
+      card.append(top);
+      if (macro.description) card.append(element("p", "description", macro.description));
+
+      if (macro.messages.length) {
+        macro.messages.forEach((message, index) => {
+          const block = element("section", "message-block");
+          const label = element("div", "message-label", macro.messages.length > 1 ? `Message ${index + 1}` : "Macro message");
+          block.append(label, element("pre", "message-text", message.text));
+          card.append(block);
+        });
+      } else {
+        const empty = element("div", "message-block");
+        empty.append(element("div", "message-label", "No comment message in this macro"));
+        card.append(empty);
+      }
+
+      if (macro.otherActions.length) {
+        const details = element("details", "other-actions");
+        details.append(element("summary", "", `Other actions (${macro.otherActions.length})`));
+        for (const action of macro.otherActions) {
+          const row = element("div", "action-row");
+          row.append(element("div", "action-name", action.field), element("div", "action-value", action.value));
+          details.append(row);
+        }
+        card.append(details);
+      }
+      return card;
+    }
+
+    function render() {
+      const query = searchInput.value.trim().toLocaleLowerCase();
+      const status = statusFilter.value;
+      const category = categoryFilter.value;
+      const visible = macros.filter(macro => {
+        const statusMatch = status === "all" || (status === "active" ? macro.active : !macro.active);
+        const categoryMatch = category === "all" || macro.category === category;
+        return statusMatch && categoryMatch && (!query || macro.searchText.includes(query));
+      });
+      const messageCount = macros.reduce((sum, macro) => sum + macro.messages.length, 0);
+      resultCount.textContent = macros.length
+        ? `Showing ${visible.length} of ${macros.length} macros · ${messageCount} message${messageCount === 1 ? "" : "s"}${importedNames.length ? ` · ${importedNames.length} file${importedNames.length === 1 ? "" : "s"} loaded` : ""}`
+        : "No macros loaded yet.";
+      macroList.replaceChildren();
+      if (!macros.length) {
+        macroList.append(element("div", "empty", "Load your Zendesk JSON export to start browsing."));
+      } else if (!visible.length) {
+        const empty = element("div", "empty");
+        empty.append(element("strong", "", "No matching macros"), document.createTextNode("Try a different search or filter."));
+        macroList.append(empty);
+      } else {
+        const fragment = document.createDocumentFragment();
+        visible.forEach(macro => fragment.append(makeMacroCard(macro)));
+        macroList.append(fragment);
+      }
+    }
+
+    function clearAll() {
+      macros = [];
+      importedNames = [];
+      expectedCount = 0;
+      hasNextPage = false;
+      fileInput.value = "";
+      searchInput.value = "";
+      searchInput.disabled = true;
+      statusFilter.value = "all";
+      statusFilter.disabled = true;
+      categoryFilter.replaceChildren(new Option("All categories", "all"));
+      categoryFilter.disabled = true;
+      clearButton.hidden = true;
+      pageWarning.hidden = true;
+      uploadStatus.hidden = true;
+      render();
+    }
+
+    fileInput.addEventListener("change", event => loadFiles(event.target.files));
+    searchInput.addEventListener("input", render);
+    statusFilter.addEventListener("change", render);
+    categoryFilter.addEventListener("change", render);
+    clearButton.addEventListener("click", clearAll);
+    ["dragenter", "dragover"].forEach(type => dropzone.addEventListener(type, event => {
+      event.preventDefault(); dropzone.classList.add("dragover");
+    }));
+    ["dragleave", "drop"].forEach(type => dropzone.addEventListener(type, event => {
+      event.preventDefault(); dropzone.classList.remove("dragover");
+    }));
+    dropzone.addEventListener("drop", event => loadFiles(event.dataTransfer.files));
+  </script>
+</body>
+</html>
